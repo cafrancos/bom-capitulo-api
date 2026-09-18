@@ -1,4 +1,5 @@
-import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
+import { Address } from '../address/address.entity';
 
 @Entity('customers')
 export class Customer {
@@ -26,5 +27,9 @@ export class Customer {
 
   @Column({ default: true })
   isActive: boolean;
+  
+  @OneToMany(() => Address, (address) => address.customer)
+addresses: Address[];
+
 
 }

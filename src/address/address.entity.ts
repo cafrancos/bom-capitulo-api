@@ -1,47 +1,46 @@
- import { Column, ManyToOne } from 'typeorm';
-import Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
- import { Customer } from '../customer/customer.entity';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { Customer } from '../customer/customer.entity';
 
- @Entity('addresses')
- export class Address { 
-    @PrimaryGeneratedColumn()
-    id: number;
+@Entity('addresses')
+export class Address {
 
-    @Column()
-    identifier: string;
+  @PrimaryGeneratedColumn()
+  id: number;
 
-    @Column()
-    residenceType: string;
+  @Column()
+  identifierName: string;
 
-    @Column()
-    StreetType: string;
+  @Column()
+  residenceType: string;
 
-    @Column()
-    Street: string;
+  @Column()
+  streetType: string;
 
-    @Column()
-    number: string;
+  @Column()
+  street: string;
 
-    @Column()
-    neighborhood: string;
+  @Column()
+  number: string;
 
-    @Column()
-    zipCode: string;
-    
-    @Column()
-    city: string;   
+  @Column()
+  neighborhood: string;
 
-    @Column()
-    state: string;  
+  @Column()
+  zipCode: string;
 
-    @Column()
-    country: string;
+  @Column()
+  city: string;
 
-    @Column({ nullable: true }) 
-    notes: string;
+  @Column({ length: 2 })
+  state: string;
 
-    @ManyToOne(() => Customer, (customer) => customer.addresses)
-    customer: Customer;
+  @Column()
+  country: string;
 
+  @Column({ nullable: true })
+  notes: string;
 
- }
+  @ManyToOne(() => Customer, (customer) => customer.addresses)
+  customer: Customer;
+
+}
