@@ -1,6 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { Address } from '../address/address.entity';
 import { Phone } from '../phone/phone.entity';
+import { CreditCard } from '../credit-card/credit-card.entity';
 
 
 @Entity('customers')
@@ -35,6 +36,11 @@ addresses: Address[];
 
 @OneToMany(() => Phone, (phone) => phone.customer)
 phones: Phone[];
+
+@OneToMany(() => CreditCard, (creditCard) => creditCard.customer)
+creditCards: CreditCard[];
+
+
 
 
 

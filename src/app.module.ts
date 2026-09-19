@@ -6,6 +6,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CustomerModule } from './customer/customer.module';
 import { AddressModule } from './address/address.module';
 import { PhoneModule } from './phone/phone.module';
+import { CreditCardModule } from './credit-card/credit-card.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { PhoneModule } from './phone/phone.module';
     CustomerModule,
     AddressModule,
     PhoneModule,
+    CreditCardModule,
   ],
   controllers: [AppController],
   providers: [AppService],
