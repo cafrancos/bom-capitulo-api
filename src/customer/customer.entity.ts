@@ -1,5 +1,7 @@
 import { Entity, PrimaryGeneratedColumn, Column, OneToMany } from 'typeorm';
 import { Address } from '../address/address.entity';
+import { Phone } from '../phone/phone.entity';
+
 
 @Entity('customers')
 export class Customer {
@@ -30,6 +32,10 @@ export class Customer {
   
   @OneToMany(() => Address, (address) => address.customer)
 addresses: Address[];
+
+@OneToMany(() => Phone, (phone) => phone.customer)
+phones: Phone[];
+
 
 
 }
