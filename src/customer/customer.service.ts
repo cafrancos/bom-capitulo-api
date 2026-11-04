@@ -17,12 +17,12 @@ export class CustomerService {
 
 async create(dto: CreateCustomerDto): Promise<Customer> {
 
-  // RNF0032 - Confirmação de senha
+  //Confirmação de senha
   if (dto.password !== dto.confirmPassword) {
     throw new BadRequestException('As senhas não conferem');
   }
 
-  // RN0026 - Verificar CPF único
+  //Verificar CPF único
   const cpfExists = await this.customerRepository.findOne({
     where: { cpf: dto.cpf },
   });
@@ -30,7 +30,7 @@ async create(dto: CreateCustomerDto): Promise<Customer> {
     throw new ConflictException('CPF já cadastrado');
   }
 
-  // RN0026 - Verificar email único
+  //Verificar email único
   const emailExists = await this.customerRepository.findOne({
     where: { email: dto.email },
   });
@@ -38,7 +38,7 @@ async create(dto: CreateCustomerDto): Promise<Customer> {
     throw new ConflictException('E-mail já cadastrado');
   }
 
-  // RNF0033 - Criptografar senha
+  //Criptografar senha
   const passwordHash = await bcrypt.hash(dto.password, 10);
 
   // Criar e salvar o cliente
@@ -82,6 +82,16 @@ async update(id: number, dto: UpdateCustomerDto): Promise<Customer> {
     customer.passwordHash = await bcrypt.hash(dto.password, 10);
   }
 
+  // E-mail continua único ao ser alterado
+  if (dto.email && dto.email !== customer.email) {
+    const emailExists = await this.customerRepository.findOne({
+      where: { email: dto.email },
+    });
+    if (emailExists) {
+      throw new ConflictException('E-mail já cadastrado');
+    }
+  }
+
   // Atualiza apenas os campos que vieram no dto
   if (dto.name)      customer.name      = dto.name;
   if (dto.email)     customer.email     = dto.email;
@@ -97,5 +107,27 @@ async deactivate(id: number): Promise<{ message: string }> {
   await this.customerRepository.save(customer);
   return { message: 'Cliente inativado com sucesso' };
 }
+
+async login(id: number, password: string): Promise<Customer> {
+  // Busca o cliente pelo id
+  const customer = await this.customerRepository.findOne({ where: { id } });
+
+  if (!customer) {
+    throw new NotFoundException('Código de cliente não encontrado');
+  }
+
+  if (!customer.isActive) {
+    throw new BadRequestException('Esta conta está inativa');
+  }
+
+  // Valida a senha
+  const passwordMatch = await bcrypt.compare(password, customer.passwordHash);
+  if (!passwordMatch) {
+    throw new BadRequestException('Senha incorreta');
+  }
+
+  return customer;
+}
+
 
 }

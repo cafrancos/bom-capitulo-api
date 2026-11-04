@@ -26,16 +26,20 @@ export class PhoneController {
   // Alterar telefone
   @Patch(':id')
   update(
+    @Param('customerId', ParseIntPipe) customerId: number,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdatePhoneDto,
   ) {
-    return this.phoneService.update(id, dto);
+    return this.phoneService.update(customerId, id, dto);
   }
 
   // Remover telefone
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.phoneService.remove(id);
+  remove(
+    @Param('customerId', ParseIntPipe) customerId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.phoneService.remove(customerId, id);
   }
 
 }

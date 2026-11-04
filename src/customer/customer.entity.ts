@@ -32,13 +32,13 @@ export class Customer {
   isActive: boolean;
   
   @OneToMany(() => Address, (address) => address.customer)
-addresses: Address[];
+  addresses: Address[];
 
-@OneToMany(() => Phone, (phone) => phone.customer)
-phones: Phone[];
+  @OneToMany(() => Phone, (phone) => phone.customer)
+  phones: Phone[];
 
-@OneToMany(() => CreditCard, (creditCard) => creditCard.customer)
-creditCards: CreditCard[];
+  @OneToMany(() => CreditCard, (creditCard) => creditCard.customer)
+  creditCards: CreditCard[];
 
 
 

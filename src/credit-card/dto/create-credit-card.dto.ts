@@ -1,5 +1,6 @@
 import { IsString, IsNotEmpty, IsBoolean,
-         IsOptional, Length, Matches } from 'class-validator';
+         IsOptional, Length, Matches, IsIn } from 'class-validator';
+import { ALLOWED_CARD_BRANDS } from '../../common/card-brands';
 
 export class CreateCreditCardDto {
 
@@ -18,6 +19,7 @@ export class CreateCreditCardDto {
   //Bandeira do cartão
   @IsString({ message: 'Bandeira deve ser um texto' })
   @IsNotEmpty({ message: 'Bandeira é obrigatória. Ex: Visa, Mastercard, Elo' })
+  @IsIn(ALLOWED_CARD_BRANDS, { message: `Bandeira não permitida. Aceitas: ${ALLOWED_CARD_BRANDS.join(', ')}` })
   brand: string;
 
   //Código de segurança (3 ou 4 dígitos)

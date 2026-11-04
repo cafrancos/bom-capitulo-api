@@ -35,8 +35,11 @@ export class CreditCardController {
 
   // Remover cartão
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.creditCardService.remove(id);
+  remove(
+    @Param('customerId', ParseIntPipe) customerId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.creditCardService.remove(id, customerId);
   }
 
 }

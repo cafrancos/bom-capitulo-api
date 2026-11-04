@@ -7,6 +7,16 @@ import { CustomerModule } from './customer/customer.module';
 import { AddressModule } from './address/address.module';
 import { PhoneModule } from './phone/phone.module';
 import { CreditCardModule } from './credit-card/credit-card.module';
+import { CouponModule } from './coupon/coupon.module';
+import { OrderModule } from './order/order.module';
+import { ExchangeModule } from './exchange/exchange.module';
+import { NotificationModule } from './notification/notification.module';
+import { StockModule } from './stock/stock.module';
+import { SettingsModule } from './settings/settings.module';
+import { TransactionLogModule } from './transaction-log/transaction-log.module';
+import { AuthModule } from './auth/auth.module';
+import { AnalyticsModule } from './analytics/analytics.module';
+import { DATABASE_SESSION_OPTIONS } from './common/database-timezone';
 
 @Module({
   imports: [
@@ -22,6 +32,8 @@ import { CreditCardModule } from './credit-card/credit-card.module';
         database: config.get('DB_NAME'),
         entities: [__dirname + '/**/*.entity{.ts,.js}'],
         synchronize: true,
+        // Sessão do banco sempre em UTC (ver common/database-timezone.ts)
+        extra: { options: DATABASE_SESSION_OPTIONS },
       }),
       inject: [ConfigService],
     }),
@@ -29,6 +41,15 @@ import { CreditCardModule } from './credit-card/credit-card.module';
     AddressModule,
     PhoneModule,
     CreditCardModule,
+    CouponModule,
+    OrderModule,
+    ExchangeModule,
+    NotificationModule,
+    StockModule,
+    SettingsModule,
+    TransactionLogModule,
+    AuthModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

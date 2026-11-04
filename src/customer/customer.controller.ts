@@ -3,39 +3,51 @@ import { Controller, Get, Post, Patch,
 import { CustomerService } from './customer.service';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
+import { TokenService } from '../auth/token.service';
 
 @Controller('customers')
 export class CustomerController {
-  constructor(private readonly customerService: CustomerService) {}
+  constructor(
+    private readonly customerService: CustomerService,
+    private readonly tokenService: TokenService,
+  ) {}
 
-  // RF0021 - Cadastrar cliente
+  //Cadastrar cliente
   @Post()
   create(@Body() dto: CreateCustomerDto) {
     return this.customerService.create(dto);
   }
 
-  // RF0024 - Consultar clientes
+  //Consultar clientes
   @Get()
   findAll() {
     return this.customerService.findAll();
   }
 
-  // RF0024 - Consultar cliente por id
+  //Consultar cliente por id
   @Get(':id')
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.customerService.findOne(id);
   }
 
-  // RF0022 - Alterar cliente
+  //Alterar cliente
   @Patch(':id')
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCustomerDto) {
     return this.customerService.update(id, dto);
   }
 
-  // RF0023 - Inativar cliente
+  //Inativar cliente
   @Patch(':id/deactivate')
   deactivate(@Param('id', ParseIntPipe) id: number) {
     return this.customerService.deactivate(id);
   }
+
+  // Login do cliente (devolve também o token do perfil cliente)
+@Post('login')
+  async login(@Body() body: { id: number; password: string }) {
+    const customer = await this.customerService.login(body.id, body.password);
+    return { ...customer, token: this.tokenService.sign('CUSTOMER', customer.id) };
+}
+
 
 }

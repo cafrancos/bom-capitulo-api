@@ -7,15 +7,15 @@ export class Phone {
   @PrimaryGeneratedColumn()
   id: number;
 
-  // RN0026 - Tipo do telefone (Celular, Residencial, Comercial)
+  // Tipo do telefone (Celular, Residencial, Comercial)
   @Column()
   type: string;
 
-  // RN0026 - DDD
+  //DDD
   @Column({ length: 3 })
   areaCode: string;
 
-  // RN0026 - Número
+  //Número
   @Column()
   number: string;
 

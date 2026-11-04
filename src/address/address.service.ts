@@ -36,8 +36,8 @@ export class AddressService {
   }
 
   //Alterar endereço
-  async update(id: number, dto: UpdateAddressDto): Promise<Address> {
-    const address = await this.addressRepository.findOne({ where: { id } });
+  async update(customerId: number, id: number, dto: UpdateAddressDto): Promise<Address> {
+    const address = await this.addressRepository.findOne({ where: { id, customer: { id: customerId } } });
     if (!address) {
       throw new NotFoundException('Endereço não encontrado');
     }
@@ -46,8 +46,8 @@ export class AddressService {
   }
 
   // Remover endereço
-  async remove(id: number): Promise<{ message: string }> {
-    const address = await this.addressRepository.findOne({ where: { id } });
+  async remove(customerId: number, id: number): Promise<{ message: string }> {
+    const address = await this.addressRepository.findOne({ where: { id, customer: { id: customerId } } });
     if (!address) {
       throw new NotFoundException('Endereço não encontrado');
     }

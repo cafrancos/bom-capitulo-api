@@ -58,5 +58,10 @@ export class CreateAddressDto {
   @IsString({ message: 'Observações deve ser um texto' })
   notes?: string;
 
+  //
+  @IsOptional()
+@IsString({ message: 'Complemento deve ser um texto' })
+complement?: string;
+
 }
 

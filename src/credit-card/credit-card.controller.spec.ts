@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CreditCardController } from './credit-card.controller';
+import { CreditCardService } from './credit-card.service';
 
 describe('CreditCardController', () => {
   let controller: CreditCardController;
@@ -7,6 +8,7 @@ describe('CreditCardController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CreditCardController],
+      providers: [{ provide: CreditCardService, useValue: {} }],
     }).compile();
 
     controller = module.get<CreditCardController>(CreditCardController);

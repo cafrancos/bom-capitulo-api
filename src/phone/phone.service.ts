@@ -35,8 +35,8 @@ export class PhoneService {
   }
 
   // Alterar telefone
-  async update(id: number, dto: UpdatePhoneDto): Promise<Phone> {
-    const phone = await this.phoneRepository.findOne({ where: { id } });
+  async update(customerId: number, id: number, dto: UpdatePhoneDto): Promise<Phone> {
+    const phone = await this.phoneRepository.findOne({ where: { id, customer: { id: customerId } } });
     if (!phone) {
       throw new NotFoundException('Telefone não encontrado');
     }
@@ -45,8 +45,8 @@ export class PhoneService {
   }
 
   // Remover telefone
-  async remove(id: number): Promise<{ message: string }> {
-    const phone = await this.phoneRepository.findOne({ where: { id } });
+  async remove(customerId: number, id: number): Promise<{ message: string }> {
+    const phone = await this.phoneRepository.findOne({ where: { id, customer: { id: customerId } } });
     if (!phone) {
       throw new NotFoundException('Telefone não encontrado');
     }

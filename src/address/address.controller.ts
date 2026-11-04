@@ -26,16 +26,20 @@ export class AddressController {
   //Alterar endereço
   @Patch(':id')
   update(
+    @Param('customerId', ParseIntPipe) customerId: number,
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: UpdateAddressDto,
   ) {
-    return this.addressService.update(id, dto);
+    return this.addressService.update(customerId, id, dto);
   }
 
   // Remover endereço
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.addressService.remove(id);
+  remove(
+    @Param('customerId', ParseIntPipe) customerId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ) {
+    return this.addressService.remove(customerId, id);
   }
 
 }

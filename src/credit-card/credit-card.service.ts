@@ -54,7 +54,7 @@ export class CreditCardService {
 
   // Alterar cartão
   async update(id: number, customerId: number, dto: UpdateCreditCardDto): Promise<CreditCard> {
-    const creditCard = await this.creditCardRepository.findOne({ where: { id } });
+    const creditCard = await this.creditCardRepository.findOne({ where: { id, customer: { id: customerId } } });
     if (!creditCard) {
       throw new NotFoundException('Cartão não encontrado');
     }
@@ -79,8 +79,8 @@ export class CreditCardService {
   }
 
   // Remover cartão
-  async remove(id: number): Promise<{ message: string }> {
-    const creditCard = await this.creditCardRepository.findOne({ where: { id } });
+  async remove(id: number, customerId: number): Promise<{ message: string }> {
+    const creditCard = await this.creditCardRepository.findOne({ where: { id, customer: { id: customerId } } });
     if (!creditCard) {
       throw new NotFoundException('Cartão não encontrado');
     }
