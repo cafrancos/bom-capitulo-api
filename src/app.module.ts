@@ -16,6 +16,8 @@ import { SettingsModule } from './settings/settings.module';
 import { TransactionLogModule } from './transaction-log/transaction-log.module';
 import { AuthModule } from './auth/auth.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { BookModule } from './book/book.module';
+import { ChatbotModule } from './chatbot/chatbot.module';
 import { DATABASE_SESSION_OPTIONS } from './common/database-timezone';
 
 @Module({
@@ -50,6 +52,8 @@ import { DATABASE_SESSION_OPTIONS } from './common/database-timezone';
     TransactionLogModule,
     AuthModule,
     AnalyticsModule,
+    BookModule,
+    ChatbotModule,
   ],
   controllers: [AppController],
   providers: [AppService],

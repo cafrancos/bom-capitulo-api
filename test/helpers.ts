@@ -97,7 +97,8 @@ export function shop(http: Http) {
     // RF0051 - entrada em estoque para os livros usados nas compras dos testes
     async replenishStock(bookIds = [1, 2, 3], quantity = 1000): Promise<void> {
       for (const bookId of bookIds) {
-        await http.post(`/admin/stock/${bookId}/entries`).send({ quantity }).expect(201);
+        // RN0050 - entrada com custo, fornecedor e data (o custo de teste fica abaixo dos custos do catálogo e não muda o preço)
+        await http.post(`/admin/stock/${bookId}/entries`).send({ quantity, costValue: 1, supplierId: 1, entryDate: '2026-01-01' }).expect(201);
       }
     },
 

@@ -142,7 +142,8 @@ describe('Análise de vendas (e2e)', () => {
 
     it('lista as categorias do catálogo para escolha', async () => {
       const response = await http.get('/admin/analytics/categories').set('Authorization', `Bearer ${adminToken}`).expect(200);
-      expect(response.body).toEqual(['Autoajuda', 'Clássico', 'Ficção', 'Finanças', 'Suspense']);
+      // categorias principais dos livros implantados (RNF0013)
+      expect(response.body).toEqual(['Autoajuda', 'Biografia', 'Clássico', 'Fantasia', 'Ficção', 'Finanças', 'Infantil', 'Romance', 'Suspense', 'Terror']);
     });
   });
 

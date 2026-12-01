@@ -5,6 +5,7 @@ import { Stock } from './stock.entity';
 import { StockService } from './stock.service';
 import { CustomerService } from '../customer/customer.service';
 import { SettingsService } from '../settings/settings.service';
+import { Book } from '../book/book.entity';
 
 export interface CartView {
   items: { bookId: number; title: string; quantity: number; available: number }[];
@@ -39,6 +40,10 @@ export class CartService {
     return this.dataSource.transaction(async manager => {
       await this.stockService.expireReservations(manager);
       const stock = await this.stockService.findStock(manager, bookId, true);
+      // RF0012/RF0013 - livro inativo não pode ser comprado
+      if (await manager.exists(Book, { where: { id: bookId, active: false } })) {
+        throw new BadRequestException(`"${stock.title}" não está disponível para venda`);
+      }
 
       const existing = await manager.findOne(CartItem, { where: { customerId, bookId } });
       const inCart = existing?.status === 'ACTIVE' ? existing.quantity : 0;

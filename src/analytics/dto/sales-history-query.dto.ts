@@ -4,7 +4,6 @@ import { ArrayMinSize, IsArray, IsString, Matches } from 'class-validator';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // RF0055 - filtros da consulta: período (data de início e de fim) e categorias a comparar.
-// Ex.: ?start=2026-01-01&end=2026-06-30&categories=Ficção,Suspense
 export class SalesHistoryQueryDto {
   @Matches(ISO_DATE, { message: 'Informe a data de início no formato AAAA-MM-DD' })
   start: string;

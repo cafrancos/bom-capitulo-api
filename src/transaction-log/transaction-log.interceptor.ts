@@ -11,10 +11,11 @@ const OPERATIONS: Record<string, TransactionOperation> = {
 // Segmentos de rota que indicam uma ação sobre o recurso, e não o recurso em si
 const ACTION_SEGMENTS = new Set([
   'admin', 'dispatch', 'deliver', 'authorize', 'receive', 'payment-validation', 'read', 'deactivate', 'entries', 'items',
+  'inactivate', 'activate', 'auto-inactivation',
 ]);
 
 // Ações enviadas por POST que alteram um registro existente
-const UPDATE_ACTIONS = new Set(['payment-validation', 'entries']);
+const UPDATE_ACTIONS = new Set(['payment-validation', 'entries', 'auto-inactivation']);
 
 // Requisições POST que não alteram dados
 const READ_ONLY_ROUTES = new Set(['/customers/login', '/admin/login']);

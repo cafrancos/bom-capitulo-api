@@ -72,9 +72,7 @@ export class AnalyticsService {
       throw new BadRequestException(`Categoria não encontrada: ${unknown.join(', ')}`);
     }
 
-    // Uma única consulta agregada no banco: abre os itens de cada compra, junta com a categoria
-    // do livro e soma por mês e categoria. A data da compra (gravada em UTC) é convertida para o
-    // fuso do negócio antes de filtrar e agrupar. A data de fim entra inteira (até 23:59:59).
+    
     const rows: { month: string; category: string; total: string }[] = await this.dataSource.query(
       `SELECT to_char(date_trunc('month', sale.local_date), 'YYYY-MM') AS month,
               s.category AS category,

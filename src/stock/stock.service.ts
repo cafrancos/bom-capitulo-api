@@ -4,6 +4,10 @@ import { EntityManager, Repository } from 'typeorm';
 import { Stock } from './stock.entity';
 import { CartItem } from './cart-item.entity';
 import { OrderItemSnapshot } from '../order/order.entity';
+import { StockEntry } from './stock-entry.entity';
+import { StockEntryDto } from './dto/stock-quantity.dto';
+import { Supplier } from '../book/domain/supplier.entity';
+import { BookService } from '../book/book.service';
 
 // Estoque inicial dos livros do catálogo (mesmos ids, categorias e quantidades do mock do front)
 const STOCK_SEED = [
@@ -37,6 +41,7 @@ export class StockService implements OnModuleInit {
   constructor(
     @InjectRepository(Stock)
     private stockRepository: Repository<Stock>,
+    private bookService: BookService,
   ) {}
 
   async onModuleInit() {
@@ -131,11 +136,26 @@ export class StockService implements OnModuleInit {
     }
   }
 
-  // RF0051 - entrada de itens no estoque (RN0061: quantidade maior que zero, validada no DTO)
-  async addEntry(manager: EntityManager, bookId: number, quantity: number): Promise<StockPosition> {
+  // RF0051/RN0050 - entrada de itens no estoque com custo, fornecedor e data (RN0061/RN0062/RNF0064 validados no DTO).
+  // O valor de venda do livro é recalculado com o maior custo (RF0052, RN0051).
+  async addEntry(manager: EntityManager, bookId: number, dto: StockEntryDto): Promise<StockPosition> {
     await this.findStock(manager, bookId);
-    await manager.increment(Stock, { bookId }, 'quantity', quantity);
+    const supplier = await manager.findOne(Supplier, { where: { id: dto.supplierId } });
+    if (!supplier) {
+      throw new BadRequestException('Fornecedor não encontrado');
+    }
+    await manager.save(manager.create(StockEntry, {
+      bookId, quantity: dto.quantity, costValue: dto.costValue, supplier, entryDate: dto.entryDate.slice(0, 10),
+    }));
+    await manager.increment(Stock, { bookId }, 'quantity', dto.quantity);
+    await this.bookService.recalculatePrice(manager, bookId);
     return this.position(manager, await this.findStock(manager, bookId));
+  }
+
+  // Entradas em estoque de um livro, da mais recente para a mais antiga
+  async entries(manager: EntityManager, bookId: number): Promise<StockEntry[]> {
+    await this.findStock(manager, bookId);
+    return manager.find(StockEntry, { where: { bookId }, order: { entryDate: 'DESC', id: 'DESC' } });
   }
 
   // Ajuste de inventário (ex.: perda ou avaria): define o estoque físico do livro

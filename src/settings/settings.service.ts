@@ -12,6 +12,12 @@ export const SETTING_DEFAULTS = {
   cartExpirationWarningSeconds: 5 * 60,
   // RN0037 - tempo (em segundos) após a finalização para o sistema validar o pagamento
   paymentValidationDelaySeconds: 10,
+  // RNF0044 - novas compras + novas avaliações do chatbot que disparam um novo ajuste fino automático
+  chatbotRetrainMinNewData: 20,
+  // RF0013 - inativação automática: livro sem estoque com vendas (em R$) abaixo deste valor no período abaixo
+  bookAutoInactivationMinSalesValue: 100,
+  // RF0013 - período (em dias) em que as vendas do livro são somadas
+  bookAutoInactivationDays: 90,
 };
 
 export type SettingKey = keyof typeof SETTING_DEFAULTS;
