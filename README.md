@@ -1,124 +1,165 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Bom Capítulo — API (back-end)
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+E-commerce de livros desenvolvido para a disciplina de Laboratório de Engenharia de Software (Fatec).
+Este repositório contém a API REST. A interface web fica no repositório
+[bom-capitulo-frontend](https://github.com/cafrancos/bom-capitulo-frontend).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Funcionalidades principais: cadastro de clientes, endereços, telefones e cartões; catálogo e cadastro de livros
+com precificação por grupo; carrinho com bloqueio de estoque; compra com vários cartões e cupons; status do pedido;
+troca com geração de cupom; análise de vendas por categoria; chatbot de recomendação com IA generativa
+(Google Gemma com ajuste fino).
 
-## Description
+## Tecnologias e versões
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+| Ferramenta | Versão usada | Uso |
+|---|---|---|
+| Node.js | 24.15 | execução da API |
+| npm | 11.12 | dependências e scripts |
+| NestJS | 12 | framework da API |
+| TypeScript | 6.0 | linguagem |
+| TypeORM | 1.1 | mapeamento objeto-relacional |
+| PostgreSQL | 17 | banco de dados |
+| Jest | 30 | testes unitários e e2e |
+| Ollama | 0.40 | execução local do modelo de IA (Google Gemma 3 1B) |
+| Python + Kaggle CLI | 3.15 / 2.2 | ajuste fino do modelo no Kaggle (opcional) |
 
-## Project setup
+## 1. Pré-requisitos
 
-```bash
-$ npm install
-```
+1. Instale o [Node.js 24](https://nodejs.org) (inclui o npm).
+2. Instale o [PostgreSQL 17](https://www.postgresql.org/download/) e anote a senha do usuário `postgres`.
+3. Instale o [Ollama](https://ollama.com/download) e baixe o modelo base do chatbot:
+   ```bash
+   ollama pull gemma3:1b
+   ```
+4. (Opcional, só para treinar um modelo novo) Instale o Python 3 e a Kaggle CLI, e faça login:
+   ```bash
+   pip install kaggle
+   kaggle auth login
+   ```
 
-## Compile and run the project
-
-```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
-```
-
-## Run tests
+## 2. Configuração
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+git clone https://github.com/cafrancos/bom-capitulo-api.git
+cd bom-capitulo-api
+npm install
+cp .env.example .env      # no Windows (PowerShell): copy .env.example .env
 ```
 
-## Deployment
+Edite o `.env` e preencha pelo menos `DB_PASS` (senha do PostgreSQL) e `AUTH_SECRET`.
+Todas as variáveis estão descritas no próprio [.env.example](.env.example). O `.env` não vai para o repositório.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## 3. Banco de dados
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Crie o banco vazio:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+psql -U postgres -c "CREATE DATABASE bomcapitulo_db"
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Escolha **uma** das opções para criar e popular as tabelas.
 
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project:
+**Opção A — scripts da entrega (dados usados na apresentação).** Recria exatamente a base da apresentação:
+livros, clientes, cupons, pedidos de nov/2025 a nov/2026 (inclusive o período do gráfico, 10/11/2025 a
+15/03/2026), trocas, mensagens do chat e histórico de treinamentos.
 
 ```bash
-$ npm install @nestjs/observe
+psql -U postgres -d bomcapitulo_db -f database/01-criacao.sql
+psql -U postgres -d bomcapitulo_db -f database/02-carga.sql
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/overview) - it takes a single import and an app key.
+**Opção B — banco gerado pela aplicação.** A API cria as tabelas ao iniciar (TypeORM `synchronize`) e cadastra
+os domínios, os 103 livros e os cupons promocionais. Depois, rode as massas de dados:
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+```bash
+npm run start:dev          # aguarde "Nest application successfully started" e pare com Ctrl+C
+npm run seed:livros        # livros, autores, editoras, grupos de precificação e entradas de estoque (RNF0013)
+npm run seed:vendas        # vendas de nov/2025 a out/2026 para o gráfico de análise (RF0055)
+npm run seed:chatbot       # clientes com históricos distintos e avaliações do chat (RNF0044)
+```
 
-## Resources
+Para gerar de novo os scripts da opção A a partir do banco atual: `npm run db:exportar`.
 
-Check out a few resources that may come in handy when working with NestJS:
+## 4. Executar
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+```bash
+npm run start:dev
+```
 
-## Support
+A API sobe em `http://localhost:3000`. Depois, suba o front-end (veja o README do outro repositório) e acesse
+`http://localhost:5173`.
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### Contas para teste
 
-## Stay in touch
+| Perfil | Login | Senha |
+|---|---|---|
+| Administrador | `admin` | `Admin@123` (definidos em `ADMIN_USER` / `ADMIN_PASSWORD`) |
+| Cliente Ana (compra Suspense e Terror) | código de cliente `1031` | `Senha@123` |
+| Cliente Bruno (compra Finanças e Autoajuda) | código de cliente `1032` | `Senha@123` |
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+Os códigos 1031 e 1032 valem para a base da opção A. Na opção B, o `seed:chatbot` mostra os códigos gerados.
 
-## License
+### Cupom de troca para um cliente novo
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+O roteiro da entrega usa um cliente recém-cadastrado que precisa de um cupom de troca na primeira compra.
+Depois de cadastrar o cliente pelo site, gere o cupom com:
+
+```bash
+npm run cupom:troca -- <código ou e-mail do cliente> <valor>
+# exemplo: npm run cupom:troca -- maria@email.com 50
+```
+
+O cupom é gravado com o mesmo tipo dos cupons gerados por uma troca aprovada (`EXCHANGE`) e aparece na tela de
+pagamento do cliente.
+
+## 5. Chatbot de recomendação (RNF0044)
+
+- **Modelo:** Google Gemma 3 1B, executado localmente pelo Ollama. Perguntas sobre o catálogo usam o modelo base;
+  recomendações usam o modelo ajustado com as vendas e o feedback.
+- **Modelo ajustado:** sem nenhum modelo ajustado instalado, o chat usa o modelo base. Para usar o modelo treinado
+  da apresentação, copie a pasta `chatbot-models/treinamento-6` (entregue junto com os artefatos; não vai para
+  o Git por ter cerca de 800 MB) e importe:
+  ```bash
+  cd chatbot-models/treinamento-6
+  ollama create bom-capitulo-chatbot-6 -f Modelfile
+  ```
+- **Treino:** o painel do administrador (aba Chatbot IA) mostra os treinamentos e permite disparar um novo. A API
+  também dispara um treino automático quando há 20 vendas ou avaliações novas (configuração
+  `chatbotRetrainMinNewData`). O treino roda no Kaggle e exige `KAGGLE_USERNAME` e a Kaggle CLI autenticada.
+
+## 6. Testes
+
+```bash
+npm test               # testes unitários (Jest)
+npm run test:e2e       # testes e2e da API (usa o banco do .env)
+```
+
+Os testes de interface (Cypress) ficam no repositório do front-end.
+
+## 7. Publicação (deploy)
+
+1. Provisione um servidor com Node.js 24, PostgreSQL 17 e Ollama (com `gemma3:1b` e o modelo ajustado importado).
+2. Crie o banco e carregue os scripts da seção 3.
+3. Configure o `.env` de produção, com `AUTH_SECRET` e `ADMIN_PASSWORD` próprios.
+4. Gere e execute a versão de produção:
+   ```bash
+   npm ci
+   npm run build
+   npm run start:prod
+   ```
+5. Publique o front-end apontando `VITE_API_URL` para o endereço público da API.
+
+## Estrutura
+
+```
+src/
+  address, phone, credit-card, customer   cadastro do cliente
+  book, stock                             catálogo, cadastro de livros, precificação e estoque
+  order, coupon, exchange, notification   carrinho, compra, cupons, status do pedido e trocas
+  analytics                               análise de vendas por categoria (gráfico)
+  chatbot                                 chatbot com IA generativa, guardrails e ajuste fino
+  auth, settings, transaction-log         perfis de acesso, configurações e log de transações
+scripts/      massas de dados, cupom de troca e exportação do banco
+database/     scripts SQL de criação e carga
+test/         testes e2e da API
+```
