@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict I2U97AbAwQTidDURuqhB9BXfwhN4A6vvp1ssEwDt5b1oa4Z7TvssKyIHUe5NZN4
+\restrict aySlWftBCsZSLdgsBrheVvLcLn4VlZhGCC5q5kpZRpLgHpkpkCbYBzVzcTZueKG
 
 -- Dumped from database version 17.11
 -- Dumped by pg_dump version 17.11
@@ -34,14 +34,14 @@ CREATE TABLE public.addresses (
     "streetType" character varying NOT NULL,
     street character varying NOT NULL,
     number character varying NOT NULL,
+    complement character varying,
     neighborhood character varying NOT NULL,
     "zipCode" character varying NOT NULL,
     city character varying NOT NULL,
     state character varying(2) NOT NULL,
     country character varying NOT NULL,
     notes character varying,
-    "customerId" integer,
-    complement character varying
+    "customerId" integer
 );
 
 
@@ -184,9 +184,9 @@ CREATE TABLE public.books (
     "pageCount" integer NOT NULL,
     synopsis text NOT NULL,
     dimensions jsonb NOT NULL,
-    price numeric(10,2),
     barcode character varying NOT NULL,
     "mainCategory" character varying,
+    price numeric(10,2),
     "manualPrice" numeric(10,2),
     "priceAuthorizedBy" character varying,
     active boolean DEFAULT true NOT NULL,
@@ -325,11 +325,11 @@ CREATE TABLE public.chatbot_training_runs (
     "salesExamples" integer NOT NULL,
     "feedbackExamples" integer NOT NULL,
     "catalogExamples" integer NOT NULL,
+    "guardrailExamples" integer DEFAULT 0 NOT NULL,
+    "promptVersion" integer DEFAULT 1 NOT NULL,
     error text,
     "createdAt" timestamp with time zone DEFAULT now() NOT NULL,
-    "finishedAt" timestamp with time zone,
-    "guardrailExamples" integer DEFAULT 0 NOT NULL,
-    "promptVersion" integer DEFAULT 1 NOT NULL
+    "finishedAt" timestamp with time zone
 );
 
 
@@ -542,6 +542,7 @@ ALTER SEQUENCE public.notifications_id_seq OWNED BY public.notifications.id;
 CREATE TABLE public.orders (
     id integer NOT NULL,
     status character varying DEFAULT 'PROCESSING'::character varying NOT NULL,
+    "statusReason" character varying,
     subtotal numeric(10,2) NOT NULL,
     freight numeric(10,2) NOT NULL,
     total numeric(10,2) NOT NULL,
@@ -550,9 +551,8 @@ CREATE TABLE public.orders (
     payments jsonb NOT NULL,
     "generatedCouponCode" character varying,
     "createdAt" timestamp without time zone DEFAULT now() NOT NULL,
-    "customerId" integer,
-    "statusReason" character varying,
-    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL
+    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL,
+    "customerId" integer
 );
 
 
@@ -688,9 +688,9 @@ CREATE TABLE public.settings (
 CREATE TABLE public.stock (
     "bookId" integer NOT NULL,
     title character varying NOT NULL,
+    category character varying,
     quantity integer NOT NULL,
-    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL,
-    category character varying
+    "updatedAt" timestamp without time zone DEFAULT now() NOT NULL
 );
 
 
@@ -1376,5 +1376,5 @@ ALTER TABLE ONLY public.book_status_changes
 -- PostgreSQL database dump complete
 --
 
-\unrestrict I2U97AbAwQTidDURuqhB9BXfwhN4A6vvp1ssEwDt5b1oa4Z7TvssKyIHUe5NZN4
+\unrestrict aySlWftBCsZSLdgsBrheVvLcLn4VlZhGCC5q5kpZRpLgHpkpkCbYBzVzcTZueKG
 

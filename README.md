@@ -60,7 +60,7 @@ psql -U postgres -c "CREATE DATABASE bomcapitulo_db"
 Escolha **uma** das opções para criar e popular as tabelas.
 
 **Opção A — scripts da entrega (dados usados na apresentação).** Recria exatamente a base da apresentação:
-livros, clientes, cupons, pedidos de nov/2025 a nov/2026 (inclusive o período do gráfico, 10/11/2025 a
+livros, clientes, cupons, pedidos de nov/2025 a out/2026 (inclusive o período do gráfico, 10/11/2025 a
 15/03/2026), trocas, mensagens do chat e histórico de treinamentos.
 
 ```bash
@@ -94,10 +94,10 @@ A API sobe em `http://localhost:3000`. Depois, suba o front-end (veja o README d
 | Perfil | Login | Senha |
 |---|---|---|
 | Administrador | `admin` | `Admin@123` (definidos em `ADMIN_USER` / `ADMIN_PASSWORD`) |
-| Cliente Ana (compra Suspense e Terror) | código de cliente `1031` | `Senha@123` |
-| Cliente Bruno (compra Finanças e Autoajuda) | código de cliente `1032` | `Senha@123` |
+| Cliente Ana (compra Suspense e Terror) | código de cliente `2` | `Senha@123` |
+| Cliente Bruno (compra Finanças e Autoajuda) | código de cliente `3` | `Senha@123` |
 
-Os códigos 1031 e 1032 valem para a base da opção A. Na opção B, o `seed:chatbot` mostra os códigos gerados.
+Os códigos 2 e 3 valem para a base da opção A. Na opção B, o `seed:chatbot` mostra os códigos gerados.
 
 ### Cupom de troca para um cliente novo
 
