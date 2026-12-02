@@ -1,6 +1,6 @@
 import { CatalogBook as Book } from '../book/catalog-book';
 import { OrderItemSnapshot } from '../order/order.entity';
-import { OrderStatus } from '../order/order-status';
+import { EFFECTIVE_PURCHASE_STATUSES, OrderStatus } from '../order/order-status';
 
 /**
  * Perfil de preferências do cliente e ranking de recomendação.
@@ -10,14 +10,7 @@ import { OrderStatus } from '../order/order-status';
  */
 
 /** Status de pedido considerados compra efetiva. Pedidos em processamento ou reprovados são desconsiderados. */
-export const PURCHASE_STATUSES: OrderStatus[] = [
-  OrderStatus.APPROVED,
-  OrderStatus.IN_TRANSIT,
-  OrderStatus.DELIVERED,
-  OrderStatus.IN_EXCHANGE,
-  OrderStatus.EXCHANGE_AUTHORIZED,
-  OrderStatus.EXCHANGED,
-];
+export const PURCHASE_STATUSES: OrderStatus[] = EFFECTIVE_PURCHASE_STATUSES;
 
 export interface PurchaseOrder {
   createdAt: Date;

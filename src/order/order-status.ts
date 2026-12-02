@@ -25,6 +25,17 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   EXCHANGED: 'TROCADO',
 };
 
+// Compras efetivadas: as em processamento ainda não foram aprovadas e as reprovadas não se concretizaram.
+// Usadas no ranking do cliente (RN0027) e nas preferências do chatbot (RNF0044).
+export const EFFECTIVE_PURCHASE_STATUSES: OrderStatus[] = [
+  OrderStatus.APPROVED,
+  OrderStatus.IN_TRANSIT,
+  OrderStatus.DELIVERED,
+  OrderStatus.IN_EXCHANGE,
+  OrderStatus.EXCHANGE_AUTHORIZED,
+  OrderStatus.EXCHANGED,
+];
+
 // Impede ações fora da sequência de status (ex.: despachar compra que não foi aprovada)
 export function assertStatus(entity: { status: OrderStatus }, expected: OrderStatus, action: string): void {
   if (entity.status !== expected) {
