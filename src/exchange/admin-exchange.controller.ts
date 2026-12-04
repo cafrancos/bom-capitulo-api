@@ -1,10 +1,12 @@
-import { Controller, Get, Patch, Body, Param, Query, ParseIntPipe, ParseEnumPipe } from '@nestjs/common';
+import { Controller, Get, Patch, Body, Param, Query, ParseIntPipe, ParseEnumPipe, UseGuards } from '@nestjs/common';
 import { ExchangeService } from './exchange.service';
 import { ReceiveExchangeDto } from './dto/receive-exchange.dto';
 import { OrderStatus } from '../order/order-status';
+import { AdminGuard } from '../auth/admin.guard';
 
-// Operações do administrador sobre os pedidos de troca
+// Operações do administrador sobre os pedidos de troca: acesso somente do perfil administrador
 @Controller('admin/exchanges')
+@UseGuards(AdminGuard)
 export class AdminExchangeController {
   constructor(private readonly exchangeService: ExchangeService) {}
 

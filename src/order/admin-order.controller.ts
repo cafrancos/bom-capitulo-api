@@ -1,9 +1,11 @@
-import { Controller, Get, Post, Patch, Param, Query, ParseIntPipe, ParseEnumPipe } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, Query, ParseIntPipe, ParseEnumPipe, UseGuards } from '@nestjs/common';
 import { OrderService } from './order.service';
 import { OrderStatus } from './order-status';
+import { AdminGuard } from '../auth/admin.guard';
 
-// Operações do administrador sobre as compras
+// Operações do administrador sobre as compras: acesso somente do perfil administrador
 @Controller('admin/orders')
+@UseGuards(AdminGuard)
 export class AdminOrderController {
   constructor(private readonly orderService: OrderService) {}
 

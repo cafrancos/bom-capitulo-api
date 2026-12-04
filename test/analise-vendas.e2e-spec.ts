@@ -18,6 +18,7 @@ describe('Análise de vendas (e2e)', () => {
   const GATSBY = { bookId: 1, title: 'The Great Gatsby', unitPrice: 32.5 };   // Ficção
   const VERITY = { bookId: 3, title: 'Verity', unitPrice: 36.4 };             // Suspense
   const PRINCIPE = { bookId: 11, title: 'O Pequeno Príncipe', unitPrice: 19.5 }; // Clássico
+  const WEIGHT_KG: Record<number, number> = { 1: 0.5, 3: 0.4, 11: 0.25 };
 
   const history = (query: string, token = adminToken) =>
     http.get(`/admin/analytics/sales-history?${query}`).set('Authorization', `Bearer ${token}`);
@@ -34,9 +35,12 @@ describe('Análise de vendas (e2e)', () => {
 
     // Compra pela API e, em seguida, data e status ajustados no banco (massa de dados do período)
     async function sale(items: object[], status: string, createdAt: string): Promise<number> {
-      const amount = items.reduce((sum: number, item: any) => sum + item.unitPrice * item.quantity, 0);
+      // Livros + frete para SP calculado pela API (R$ 10,00 + R$ 4,00 por kg); o gráfico soma só os livros
+      const books = items.reduce((sum: number, item: any) => sum + item.unitPrice * item.quantity, 0);
+      const weight = items.reduce((sum: number, item: any) => sum + WEIGHT_KG[item.bookId] * item.quantity, 0);
+      const amount = Math.round((books + 10 + Math.round(weight * 100) / 100 * 4) * 100) / 100;
       const id = await loja.placeOrder(customerId, {
-        items, freight: 0, addressId, cardPayments: [{ creditCardId: cardId, amount }],
+        items, addressId, cardPayments: [{ creditCardId: cardId, amount }],
       });
       // createdAt informado no horário de Brasília e gravado em UTC, como faz o now() do banco
       await dataSource.query(

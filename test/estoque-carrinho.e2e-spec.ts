@@ -17,11 +17,17 @@ describe('Estoque e carrinho (e2e)', () => {
   let cardId: number;
   let declinedCardId: number;
 
-  // Livros usados apenas nesta suíte
-  const CABECA_DO_SANTO = { bookId: 4, title: 'A Cabeça do Santo', unitPrice: 30 };
-  const NUNCA_MINTA = { bookId: 5, title: 'Nunca Minta', unitPrice: 30 };
-  const A_EMPREGADA = { bookId: 6, title: 'A Empregada', unitPrice: 30 };
-  const PSICOLOGIA_FINANCEIRA = { bookId: 7, title: 'A Psicologia Financeira', unitPrice: 30 };
+  // Livros usados apenas nesta suíte, com o preço e o peso (kg) do catálogo
+  const CABECA_DO_SANTO = { bookId: 4, title: 'A Cabeça do Santo', unitPrice: 28.6 };
+  const NUNCA_MINTA = { bookId: 5, title: 'Nunca Minta', unitPrice: 33.8 };
+  const A_EMPREGADA = { bookId: 6, title: 'A Empregada', unitPrice: 35.1 };
+  const PSICOLOGIA_FINANCEIRA = { bookId: 7, title: 'A Psicologia Financeira', unitPrice: 36.8 };
+  const WEIGHT_KG: Record<number, number> = { 4: 0.3, 5: 0.4, 6: 0.4, 7: 0.35 };
+
+  // Valor da compra: livros + frete para SP calculado pela API (R$ 10,00 + R$ 4,00 por kg)
+  const round = (value: number) => Math.round(value * 100) / 100;
+  const orderTotal = (book: { bookId: number; unitPrice: number }, quantity: number) =>
+    round(book.unitPrice * quantity + 10 + round(WEIGHT_KG[book.bookId] * quantity) * 4);
 
   const cart = (owner = customerId) => http.get(`/customers/${owner}/cart`).expect(200).then(r => r.body);
   const addToCart = (bookId: number, quantity: number, owner = customerId) =>
@@ -29,11 +35,11 @@ describe('Estoque e carrinho (e2e)', () => {
   const setSettings = (settings: object) => http.patch('/admin/settings').send(settings).expect(200);
   const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
-  // Compra de 2 unidades de um livro: R$ 60,00 + R$ 10,00 de frete
+  // Compra de 2 unidades de um livro
   function buyTwo(book: { bookId: number; title: string; unitPrice: number }, creditCardId = cardId) {
     return http.post(`/customers/${customerId}/orders`).send({
-      items: [{ ...book, quantity: 2 }], freight: 10, addressId,
-      cardPayments: [{ creditCardId, amount: 70 }],
+      items: [{ ...book, quantity: 2 }], addressId,
+      cardPayments: [{ creditCardId, amount: orderTotal(book, 2) }],
     });
   }
 
@@ -195,8 +201,8 @@ describe('Estoque e carrinho (e2e)', () => {
       const { available } = await loja.stockOf(PSICOLOGIA_FINANCEIRA.bookId);
 
       const response = await http.post(`/customers/${customerId}/orders`).send({
-        items: [{ ...PSICOLOGIA_FINANCEIRA, quantity: available + 1 }], freight: 10, addressId,
-        cardPayments: [{ creditCardId: cardId, amount: 30 * (available + 1) + 10 }],
+        items: [{ ...PSICOLOGIA_FINANCEIRA, quantity: available + 1 }], addressId,
+        cardPayments: [{ creditCardId: cardId, amount: orderTotal(PSICOLOGIA_FINANCEIRA, available + 1) }],
       }).expect(400);
 
       expect(response.body.message).toBe(

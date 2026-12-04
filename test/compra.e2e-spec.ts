@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { App } from 'supertest/types';
-import { createTestApp, shop, Http, CART, CART_TOTAL, NEW_ADDRESS } from './helpers';
+import { createTestApp, shop, Http, CART, CART_ITEMS_VALUE, CART_FREIGHT, CART_TOTAL, NEW_ADDRESS, GATSBY } from './helpers';
 
 // Caso de uso: Realizar compra — RF0033 a RF0040, RN0033 a RN0035, RN0037 a RN0040
 describe('Compra (e2e)', () => {
@@ -40,16 +40,16 @@ describe('Compra (e2e)', () => {
       const response = await loja.checkout(customerId, payWithCard()).expect(201);
 
       expect(response.body).toMatchObject({
-        status: 'PROCESSING', subtotal: 105, freight: 15, total: 120,
+        status: 'PROCESSING', subtotal: CART_ITEMS_VALUE, freight: CART_FREIGHT, total: CART_TOTAL,
         items: CART.items,
         deliveryAddress: { street: 'Paulista', number: '1000', complement: 'Apto 42' },
-        payments: [{ method: 'CREDIT_CARD', amount: 120, creditCardId: cardId, brand: 'Mastercard', lastFourDigits: '4242' }],
+        payments: [{ method: 'CREDIT_CARD', amount: CART_TOTAL, creditCardId: cardId, brand: 'Mastercard', lastFourDigits: '4242' }],
       });
     });
 
     it('RF0035 - aceita endereço novo informado só para esta compra', async () => {
       const response = await loja.checkout(customerId, {
-        ...CART, deliveryAddress: NEW_ADDRESS, cardPayments: [{ creditCardId: cardId, amount: 120 }],
+        ...CART, deliveryAddress: NEW_ADDRESS, cardPayments: [{ creditCardId: cardId, amount: CART_TOTAL }],
       }).expect(201);
 
       expect(response.body.deliveryAddress).toMatchObject({ street: 'das Flores', number: '100' });
@@ -59,8 +59,8 @@ describe('Compra (e2e)', () => {
       const response = await loja.checkout(customerId, {
         ...CART, addressId,
         cardPayments: [
-          { creditCardId: cardId, amount: 70 },
-          { brand: 'Elo', lastFourDigits: '2222', amount: 50 },
+          { creditCardId: cardId, amount: 60 },
+          { brand: 'Elo', lastFourDigits: '2222', amount: 44.8 },
         ],
       }).expect(201);
 
@@ -69,18 +69,18 @@ describe('Compra (e2e)', () => {
 
     it('não aceita endereço, cartão ou cupom de outro cliente', async () => {
       const address = await loja.checkout(otherCustomerId, {
-        ...CART, addressId, cardPayments: [{ creditCardId: otherCustomerCardId, amount: 120 }],
+        ...CART, addressId, cardPayments: [{ creditCardId: otherCustomerCardId, amount: CART_TOTAL }],
       }).expect(400);
       expect(address.body.message).toBe('Endereço não encontrado para este cliente');
 
       const card = await loja.checkout(customerId, {
-        ...CART, addressId, cardPayments: [{ creditCardId: otherCustomerCardId, amount: 120 }],
+        ...CART, addressId, cardPayments: [{ creditCardId: otherCustomerCardId, amount: CART_TOTAL }],
       }).expect(400);
       expect(card.body.message).toBe('Cartão de crédito não encontrado para este cliente');
 
       await loja.createExchangeCoupon(otherCustomerId, 'COMPRA-OUTRO-30', 30);
       const coupon = await loja.checkout(customerId, {
-        ...CART, addressId, couponCodes: ['COMPRA-OUTRO-30'], cardPayments: [{ creditCardId: cardId, amount: 90 }],
+        ...CART, addressId, couponCodes: ['COMPRA-OUTRO-30'], cardPayments: [{ creditCardId: cardId, amount: CART_TOTAL - 30 }],
       }).expect(400);
       expect(coupon.body.message).toBe('Cupom COMPRA-OUTRO-30 não pertence a este cliente');
     });
@@ -97,13 +97,13 @@ describe('Compra (e2e)', () => {
         ...CART, addressId, cardPayments: [{ creditCardId: cardId, amount: 100 }],
       }).expect(400);
 
-      expect(response.body.message).toBe('O valor pago com cartões (R$ 100,00) deve ser igual ao valor restante (R$ 120,00)');
+      expect(response.body.message).toBe('O valor pago com cartões (R$ 100,00) deve ser igual ao valor restante (R$ 104,80)');
     });
 
     it('RN0034 - valor mínimo de R$ 10,00 por cartão', async () => {
       const response = await loja.checkout(customerId, {
         ...CART, addressId,
-        cardPayments: [{ creditCardId: cardId, amount: 115 }, { brand: 'Visa', lastFourDigits: '1111', amount: 5 }],
+        cardPayments: [{ creditCardId: cardId, amount: 99.8 }, { brand: 'Visa', lastFourDigits: '1111', amount: 5 }],
       }).expect(400);
 
       expect(response.body.message).toBe('O valor mínimo por cartão é R$ 10,00');
@@ -113,12 +113,12 @@ describe('Compra (e2e)', () => {
       await loja.createExchangeCoupon(customerId, 'COMPRA-TROCA-50', 50);
 
       const response = await loja.checkout(customerId, {
-        ...CART, addressId, couponCodes: ['COMPRA-TROCA-50'], cardPayments: [{ creditCardId: cardId, amount: 70 }],
+        ...CART, addressId, couponCodes: ['COMPRA-TROCA-50'], cardPayments: [{ creditCardId: cardId, amount: 54.8 }],
       }).expect(201);
 
       expect(response.body.payments).toEqual([
         { method: 'COUPON', amount: 50, couponCode: 'COMPRA-TROCA-50', couponType: 'EXCHANGE' },
-        { method: 'CREDIT_CARD', amount: 70, creditCardId: cardId, brand: 'Mastercard', lastFourDigits: '4242' },
+        { method: 'CREDIT_CARD', amount: 54.8, creditCardId: cardId, brand: 'Mastercard', lastFourDigits: '4242' },
       ]);
     });
 
@@ -131,19 +131,57 @@ describe('Compra (e2e)', () => {
     });
 
     it('RN0035 - com cupom, restante abaixo de R$ 10,00 é pago em um único cartão', async () => {
-      // R$ 25,00 + R$ 10,00 de frete - PROMO30 = R$ 5,00
-      const smallCart = { items: [{ ...CART.items[1] }], freight: 10, addressId, couponCodes: ['PROMO30'] };
+      // Mockingbird R$ 23,40 + frete SP R$ 12,40 (0,6 kg) - PROMO30 = R$ 5,80
+      const smallCart = { items: [{ ...CART.items[1] }], addressId, couponCodes: ['PROMO30'] };
 
       const split = await loja.checkout(customerId, {
         ...smallCart,
-        cardPayments: [{ creditCardId: cardId, amount: 2.5 }, { brand: 'Visa', lastFourDigits: '1111', amount: 2.5 }],
+        cardPayments: [{ creditCardId: cardId, amount: 2.9 }, { brand: 'Visa', lastFourDigits: '1111', amount: 2.9 }],
       }).expect(400);
       expect(split.body.message).toBe('Com cupons, o restante abaixo de R$ 10,00 deve ser pago em um único cartão');
 
       const single = await loja.checkout(customerId, {
-        ...smallCart, cardPayments: [{ creditCardId: cardId, amount: 5 }],
+        ...smallCart, cardPayments: [{ creditCardId: cardId, amount: 5.8 }],
       }).expect(201);
-      expect(single.body.payments[1]).toMatchObject({ method: 'CREDIT_CARD', amount: 5 });
+      expect(single.body.payments[1]).toMatchObject({ method: 'CREDIT_CARD', amount: 5.8 });
+    });
+  });
+
+  describe('Preço e frete calculados pela API (RF0052 / RF0034)', () => {
+
+    it('ignora o preço e o frete adulterados na requisição', async () => {
+      const tampered = {
+        items: [{ ...GATSBY, unitPrice: 0.01, quantity: 2 }, { ...CART.items[1], unitPrice: 0.01 }],
+        freight: 0, addressId,
+      };
+
+      const cheap = await loja.checkout(customerId, { ...tampered, cardPayments: [{ creditCardId: cardId, amount: 10 }] })
+        .expect(400);
+      expect(cheap.body.message).toBe('O valor pago com cartões (R$ 10,00) deve ser igual ao valor restante (R$ 104,80)');
+
+      const response = await loja.checkout(customerId, { ...tampered, cardPayments: [{ creditCardId: cardId, amount: CART_TOTAL }] })
+        .expect(201);
+      expect(response.body).toMatchObject({
+        items: CART.items, subtotal: CART_ITEMS_VALUE, freight: CART_FREIGHT, total: CART_TOTAL,
+      });
+    });
+
+    it('frete pela região do estado de entrega', async () => {
+      // Nordeste: R$ 28,00 + 1,6 kg x R$ 4,00 = R$ 34,40
+      const response = await loja.checkout(customerId, {
+        ...CART, deliveryAddress: { ...NEW_ADDRESS, state: 'BA' },
+        cardPayments: [{ creditCardId: cardId, amount: 122.8 }],
+      }).expect(201);
+
+      expect(response.body).toMatchObject({ freight: 34.4, total: 122.8 });
+    });
+
+    it('recusa livro que não existe no catálogo', async () => {
+      const response = await loja.checkout(customerId, {
+        items: [{ bookId: 999999, quantity: 1 }], addressId, cardPayments: [{ creditCardId: cardId, amount: 50 }],
+      }).expect(400);
+
+      expect(response.body.message).toBe('O livro 999999 não está disponível para venda');
     });
   });
 
@@ -186,7 +224,7 @@ describe('Compra (e2e)', () => {
 
     it('RN0038 - operadora recusa o cartão: REPROVADA com o motivo', async () => {
       const orderId = await loja.placeOrder(customerId, {
-        ...CART, addressId, cardPayments: [{ creditCardId: declinedCardId, amount: 120 }],
+        ...CART, addressId, cardPayments: [{ creditCardId: declinedCardId, amount: CART_TOTAL }],
       });
 
       const validated = await http.post(`/admin/orders/${orderId}/payment-validation`).expect(201);

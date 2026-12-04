@@ -5,7 +5,13 @@ import { CreateCustomerDto } from './dto/create-customer.dto';
 import { Injectable, BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import * as bcrypt from 'bcrypt';
+import { Phone } from '../phone/phone.entity';
+import { Address } from '../address/address.entity';
 
+
+// Nomes que identificam os endereços obrigatórios do cliente (os mesmos usados pela tela)
+export const BILLING_ADDRESS = 'Cobrança';
+export const DELIVERY_ADDRESS = 'Entrega';
 
 @Injectable()
 export class CustomerService {
@@ -41,18 +47,25 @@ async create(dto: CreateCustomerDto): Promise<Customer> {
   //Criptografar senha
   const passwordHash = await bcrypt.hash(dto.password, 10);
 
-  // Criar e salvar o cliente
-  const customer = this.customerRepository.create({
-    name: dto.name,
-    email: dto.email,
-    cpf: dto.cpf,
-    gender: dto.gender,
-    birthDate: dto.birthDate ? new Date(dto.birthDate) : undefined,
-    passwordHash,
-    isActive: true,
-  });
+  // RN0021/RN0022/RN0026 - cliente, telefone e endereços de cobrança e de entrega são gravados juntos:
+  // se algum falhar, nada é gravado
+  return this.customerRepository.manager.transaction(async manager => {
+    const customer = await manager.save(manager.create(Customer, {
+      name: dto.name,
+      email: dto.email,
+      cpf: dto.cpf,
+      gender: dto.gender,
+      birthDate: dto.birthDate ? new Date(dto.birthDate) : undefined,
+      passwordHash,
+      isActive: true,
+    }));
 
-  return this.customerRepository.save(customer);
+    await manager.save(manager.create(Phone, { ...dto.phone, customer }));
+    await manager.save(manager.create(Address, { ...dto.billingAddress, identifierName: BILLING_ADDRESS, customer }));
+    await manager.save(manager.create(Address, { ...dto.deliveryAddress, identifierName: DELIVERY_ADDRESS, customer }));
+
+    return customer;
+  });
 }
 
 async findAll(): Promise<Customer[]> {

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Phone } from './phone.entity';
@@ -49,6 +49,11 @@ export class PhoneService {
     const phone = await this.phoneRepository.findOne({ where: { id, customer: { id: customerId } } });
     if (!phone) {
       throw new NotFoundException('Telefone não encontrado');
+    }
+    // RN0026 - o cliente mantém ao menos um telefone
+    const phones = await this.phoneRepository.count({ where: { customer: { id: customerId } } });
+    if (phones <= 1) {
+      throw new BadRequestException('É obrigatório manter ao menos um telefone cadastrado');
     }
     await this.phoneRepository.remove(phone);
     return { message: 'Telefone removido com sucesso' };

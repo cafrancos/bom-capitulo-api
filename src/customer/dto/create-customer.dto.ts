@@ -1,5 +1,12 @@
 import { IsString, IsEmail, IsNotEmpty, IsOptional,
-         IsDateString, MinLength, Matches } from 'class-validator';
+         IsDateString, MinLength, Matches, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { OmitType } from '@nestjs/mapped-types';
+import { CreatePhoneDto } from '../../phone/dto/create-phone';
+import { CreateAddressDto } from '../../address/dto/create-address.dto';
+
+// Endereço informado no cadastro: o nome é definido pela API ("Cobrança" ou "Entrega")
+export class CustomerAddressDto extends OmitType(CreateAddressDto, ['identifierName'] as const) {}
 
 export class CreateCustomerDto {
 
@@ -33,5 +40,23 @@ export class CreateCustomerDto {
   @IsString({ message: 'Confirmação de senha deve ser um texto' })
   @IsNotEmpty({ message: 'Confirmação de senha é obrigatória' })
   confirmPassword: string;
+
+  // RN0026 - telefone obrigatório (tipo, DDD e número)
+  @IsNotEmpty({ message: 'Telefone é obrigatório' })
+  @ValidateNested()
+  @Type(() => CreatePhoneDto)
+  phone: CreatePhoneDto;
+
+  // RN0021 - ao menos um endereço de cobrança
+  @IsNotEmpty({ message: 'Endereço de cobrança é obrigatório' })
+  @ValidateNested()
+  @Type(() => CustomerAddressDto)
+  billingAddress: CustomerAddressDto;
+
+  // RN0022 - ao menos um endereço de entrega
+  @IsNotEmpty({ message: 'Endereço de entrega é obrigatório' })
+  @ValidateNested()
+  @Type(() => CustomerAddressDto)
+  deliveryAddress: CustomerAddressDto;
 
 }

@@ -4,6 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 import { createValidationPipe } from './../src/common/validation.pipe';
+import { TokenService } from './../src/auth/token.service';
 
 // Preparação compartilhada pelos testes e2e de vendas
 
@@ -16,21 +17,55 @@ export async function createTestApp(): Promise<{ app: INestApplication<App>; htt
 
   const app = moduleFixture.createNestApplication<INestApplication<App>>();
   app.useGlobalPipes(createValidationPipe());
+
+  // Pedidos, trocas, estoque, parâmetros e log exigem o login do administrador. Nos testes de venda,
+  // a requisição sem Authorization age como administrador. Para testar o acesso negado, envie o
+  // token de um cliente ou o cabeçalho x-sem-login (ver withoutLogin).
+  const adminToken = moduleFixture.get(TokenService).sign('ADMIN', 'admin');
+  const adminRoutes = /^\/admin\/(orders|exchanges|stock|settings|transaction-logs)(\/|$)/;
+  app.use((req: { path: string; headers: Record<string, string | undefined> }, _res: unknown, next: () => void) => {
+    if (adminRoutes.test(req.path) && req.headers.authorization === undefined && req.headers['x-sem-login'] === undefined) {
+      req.headers.authorization = `Bearer ${adminToken}`;
+    }
+    next();
+  });
+
   await app.init();
   return { app, http: request(app.getHttpServer()) };
 }
 
-// Livros mockados: id, título e preço vêm do carrinho
-export const DOM_CASMURRO = { bookId: 1, title: 'Dom Casmurro', unitPrice: 40 };
-export const O_CORTICO = { bookId: 2, title: 'O Cortiço', unitPrice: 25 };
+// Livros do catálogo implantado: a API usa o preço do cadastro e calcula o frete (RF0052 / RF0034)
+export const GATSBY = { bookId: 1, title: 'The Great Gatsby', unitPrice: 32.5 };          // 0,5 kg
+export const MOCKINGBIRD = { bookId: 2, title: 'To Kill a Mockingbird', unitPrice: 23.4 }; // 0,6 kg
 
-// 2 x Dom Casmurro (R$ 40,00) + 1 x O Cortiço (R$ 25,00) + R$ 15,00 de frete = R$ 120,00
+// 2 x Gatsby (R$ 32,50) + 1 x Mockingbird (R$ 23,40) = R$ 88,40
+// Frete para SP: R$ 10,00 + 1,6 kg x R$ 4,00 = R$ 16,40. Total: R$ 104,80
 export const CART = {
-  items: [{ ...DOM_CASMURRO, quantity: 2 }, { ...O_CORTICO, quantity: 1 }],
-  freight: 15,
+  items: [{ ...GATSBY, quantity: 2 }, { ...MOCKINGBIRD, quantity: 1 }],
 };
-export const CART_TOTAL = 120;
-export const CART_ITEMS_VALUE = 105;
+export const CART_ITEMS_VALUE = 88.4;
+export const CART_FREIGHT = 16.4;
+export const CART_TOTAL = 104.8;
+
+// Endereço usado nos cadastros dos testes
+export const ADDRESS = {
+  residenceType: 'Casa', streetType: 'Rua', street: 'das Flores', number: '100',
+  neighborhood: 'Centro', zipCode: '01001-000', city: 'São Paulo', state: 'SP', country: 'Brasil',
+};
+
+// RN0021/RN0022/RN0026 - o cadastro exige telefone e endereços de cobrança e de entrega
+export function customerPayload(cpf: string, email: string) {
+  return {
+    name: 'Cliente Teste', cpf, email, gender: 'Feminino', birthDate: '1995-05-10',
+    password: 'Senha@123', confirmPassword: 'Senha@123',
+    phone: { type: 'Celular', areaCode: '11', number: '912345678' },
+    billingAddress: ADDRESS,
+    deliveryAddress: ADDRESS,
+  };
+}
+
+// Cabeçalho que desliga o login automático de administrador dos testes
+export const withoutLogin = { 'x-sem-login': '1' };
 
 export const NEW_ADDRESS = {
   residenceType: 'Apartamento', streetType: 'Rua', street: 'das Flores', number: '100',
@@ -41,10 +76,7 @@ export const NEW_ADDRESS = {
 export function shop(http: Http) {
   return {
     async createCustomer(cpf: string, email: string, name = 'Cliente Teste'): Promise<number> {
-      const response = await http.post('/customers').send({
-        name, cpf, email, gender: 'Feminino', birthDate: '1995-05-10',
-        password: 'Senha@123', confirmPassword: 'Senha@123',
-      }).expect(201);
+      const response = await http.post('/customers').send({ ...customerPayload(cpf, email), name }).expect(201);
       return response.body.id;
     },
 

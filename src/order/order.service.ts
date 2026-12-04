@@ -1,6 +1,6 @@
 import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { DataSource, EntityManager, In, Repository } from 'typeorm';
 import { Order, PaymentSnapshot, DeliveryAddressSnapshot } from './order.entity';
 import { CreateOrderDto } from './dto/create-order.dto';
 import { CustomerService } from '../customer/customer.service';
@@ -12,6 +12,8 @@ import { withCustomerSummary } from '../common/customer-summary';
 import { OrderStatus, assertStatus } from './order-status';
 import { CardOperator } from './card-operator';
 import { StockService } from '../stock/stock.service';
+import { Book } from '../book/book.entity';
+import { calculateFreight } from './freight';
 
 //valor mínimo a ser pago com cada cartão
 const MIN_CARD_AMOUNT = 10;
@@ -43,16 +45,31 @@ export class OrderService {
       // RF0035 - endereço de entrega
       const deliveryAddress = await this.resolveDeliveryAddress(manager, customerId, dto);
 
-      // Cópia dos itens no momento da compra
-      const items = dto.items.map(item => ({
-        bookId: item.bookId, title: item.title, unitPrice: round(item.unitPrice), quantity: item.quantity,
-      }));
+      // Cópia dos itens no momento da compra. Título e preço vêm do cadastro do livro (RF0052),
+      // nunca da requisição: a tela só informa qual livro e quantas unidades.
+      const books = await manager.findBy(Book, { id: In(dto.items.map(item => item.bookId)) });
+      const items = dto.items.map(item => {
+        const book = books.find(found => found.id === item.bookId);
+        if (!book || !book.active || book.price === null) {
+          throw new BadRequestException(`O livro ${item.bookId} não está disponível para venda`);
+        }
+        return { bookId: book.id, title: book.title, unitPrice: round(book.price), quantity: item.quantity };
+      });
 
       // RN0031/RN0032 - revalida o estoque e retira os itens do carrinho;
       await this.stockService.reserveForOrder(manager, customerId, items);
 
-      const subtotal = round(dto.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0));
-      const total = round(subtotal + dto.freight);
+      // RF0034 - frete calculado aqui, pelo estado de entrega e pelo peso dos livros
+      const totalWeight = dto.items.reduce(
+        (sum, item) => sum + books.find(book => book.id === item.bookId)!.dimensions.weight * item.quantity, 0,
+      );
+      const freight = calculateFreight(deliveryAddress.state, totalWeight);
+      if (freight === null) {
+        throw new BadRequestException(`Não há entrega para o estado ${deliveryAddress.state}`);
+      }
+
+      const subtotal = round(items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0));
+      const total = round(subtotal + freight);
 
       
       const coupons = (await this.couponService.resolveForOrder(manager, customerId, dto.couponCodes ?? []))
@@ -159,7 +176,7 @@ export class OrderService {
         manager.create(Order, {
           status: OrderStatus.PROCESSING,
           subtotal,
-          freight: round(dto.freight),
+          freight,
           total,
           items,
           deliveryAddress,

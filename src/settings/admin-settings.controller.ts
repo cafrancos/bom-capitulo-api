@@ -1,9 +1,11 @@
-import { Controller, Get, Patch, Body } from '@nestjs/common';
+import { Controller, Get, Patch, Body, UseGuards } from '@nestjs/common';
 import { SettingsService } from './settings.service';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
+import { AdminGuard } from '../auth/admin.guard';
 
-// Parâmetros do sistema mantidos pelo administrador
+// Parâmetros do sistema mantidos pelo administrador: acesso somente do perfil administrador
 @Controller('admin/settings')
+@UseGuards(AdminGuard)
 export class AdminSettingsController {
   constructor(private readonly settingsService: SettingsService) {}
 

@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { App } from 'supertest/types';
-import { createTestApp, shop, Http, CART, CART_TOTAL } from './helpers';
+import { createTestApp, shop, Http, CART, CART_TOTAL, CART_ITEMS_VALUE } from './helpers';
 
 // Caso de uso: Geração de cupons de troca — RN0036 (troco de cupons) e RF0045 (itens trocados),
 // além do uso e da devolução dos cupons gerados
@@ -50,9 +50,9 @@ describe('Geração de cupons (e2e)', () => {
         ...CART, addressId, couponCodes: ['CUPOM-TROCA-150'], cardPayments: [],
       }).expect(201);
 
-      expect(response.body.generatedCoupon).toEqual({ code: expect.stringMatching(/^TROCA-[0-9A-F]{8}$/), value: 30 });
+      expect(response.body.generatedCoupon).toEqual({ code: expect.stringMatching(/^TROCA-[0-9A-F]{8}$/), value: 45.2 });
       expect(response.body.payments).toEqual([
-        { method: 'COUPON', amount: 120, couponCode: 'CUPOM-TROCA-150', couponType: 'EXCHANGE' },
+        { method: 'COUPON', amount: CART_TOTAL, couponCode: 'CUPOM-TROCA-150', couponType: 'EXCHANGE' },
       ]);
       const available = await codes();
       expect(available).toContain(response.body.generatedCoupon.code);
@@ -67,7 +67,7 @@ describe('Geração de cupons (e2e)', () => {
         ...CART, addressId, couponCodes: ['CUPOM-TROCA-100', 'CUPOM-TROCA-35'], cardPayments: [],
       }).expect(201);
 
-      expect(response.body.generatedCoupon.value).toBe(15);
+      expect(response.body.generatedCoupon.value).toBe(30.2);
     });
 
     it('não permite cupom desnecessário (os demais já cobrem a compra)', async () => {
@@ -83,13 +83,15 @@ describe('Geração de cupons (e2e)', () => {
       expect(await codes()).toEqual(expect.arrayContaining(['CUPOM-TROCA-130', 'CUPOM-TROCA-20']));
     });
 
-    it('cupom promocional maior que a compra não gera troco', async () => {
-      // R$ 25,00 + R$ 5,00 de frete com PROMO30
+    it('o cupom promocional não vira troco: só a sobra do cupom de troca é devolvida', async () => {
+      // O Pequeno Príncipe R$ 19,50 + frete SP R$ 11,00 = R$ 30,50: PROMO30 paga R$ 30,00 e a troca de R$ 10,00 paga R$ 0,50
+      await loja.createExchangeCoupon(customerId, 'CUPOM-TROCA-10', 10);
+
       const response = await loja.checkout(customerId, {
-        items: [{ ...CART.items[1] }], freight: 5, addressId, couponCodes: ['PROMO30'], cardPayments: [],
+        items: [{ bookId: 11, quantity: 1 }], addressId, couponCodes: ['PROMO30', 'CUPOM-TROCA-10'], cardPayments: [],
       }).expect(201);
 
-      expect(response.body.generatedCoupon).toBeNull();
+      expect(response.body.generatedCoupon.value).toBe(9.5);
     });
   });
 
@@ -104,14 +106,14 @@ describe('Geração de cupons (e2e)', () => {
       const received = await http.patch(`/admin/exchanges/${exchangeId}/receive`).send({ returnToStock: true }).expect(200);
 
       const coupon = received.body.generatedCoupon;
-      expect(coupon).toEqual({ code: expect.stringMatching(/^TROCA-[0-9A-F]{8}$/), value: 80 });
+      expect(coupon).toEqual({ code: expect.stringMatching(/^TROCA-[0-9A-F]{8}$/), value: 65 });
       expect(received.body.generatedCouponCode).toBe(coupon.code);
-      expect(await loja.availableCoupons(customerId)).toContainEqual(expect.objectContaining({ code: coupon.code, value: 80 }));
+      expect(await loja.availableCoupons(customerId)).toContainEqual(expect.objectContaining({ code: coupon.code, value: 65 }));
 
       const notifications = await http.get(`/customers/${customerId}/notifications`).expect(200);
       expect(notifications.body[0].message).toBe(
         `Recebemos os itens da troca #${exchangeId}. ` +
-        `O cupom de troca ${coupon.code} de R$ 80,00 já está disponível para suas próximas compras.`,
+        `O cupom de troca ${coupon.code} de R$ 65,00 já está disponível para suas próximas compras.`,
       );
     });
 
@@ -122,7 +124,7 @@ describe('Geração de cupons (e2e)', () => {
 
       const received = await http.patch(`/admin/exchanges/${exchangeId}/receive`).send({ returnToStock: false }).expect(200);
 
-      expect(received.body.generatedCoupon.value).toBe(105);
+      expect(received.body.generatedCoupon.value).toBe(CART_ITEMS_VALUE);
     });
   });
 
@@ -136,9 +138,9 @@ describe('Geração de cupons (e2e)', () => {
       const code = (await http.patch(`/admin/exchanges/${exchangeId}/receive`).send({ returnToStock: true }).expect(200))
         .body.generatedCoupon.code;
 
-      const purchase = { ...CART, addressId, couponCodes: [code], cardPayments: [{ creditCardId: cardId, amount: 95 }] };
+      const purchase = { ...CART, addressId, couponCodes: [code], cardPayments: [{ creditCardId: cardId, amount: 81.4 }] };
       const response = await loja.checkout(customerId, purchase).expect(201);
-      expect(response.body.payments[0]).toEqual({ method: 'COUPON', amount: 25, couponCode: code, couponType: 'EXCHANGE' });
+      expect(response.body.payments[0]).toEqual({ method: 'COUPON', amount: 23.4, couponCode: code, couponType: 'EXCHANGE' });
 
       const reuse = await loja.checkout(customerId, purchase).expect(400);
       expect(reuse.body.message).toBe(`Cupom ${code} já foi utilizado`);
@@ -149,7 +151,7 @@ describe('Geração de cupons (e2e)', () => {
 
       const orderId = await loja.placeOrder(customerId, {
         ...CART, addressId, couponCodes: ['CUPOM-REPROVADA-20'],
-        cardPayments: [{ creditCardId: declinedCardId, amount: 100 }],
+        cardPayments: [{ creditCardId: declinedCardId, amount: 84.8 }],
       });
       expect(await codes()).not.toContain('CUPOM-REPROVADA-20');
 

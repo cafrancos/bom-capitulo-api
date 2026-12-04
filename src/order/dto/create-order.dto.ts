@@ -5,19 +5,20 @@ import {
 } from 'class-validator';
 import { ALLOWED_CARD_BRANDS } from '../../common/card-brands';
 
-// RF0031/RF0032 - itens do carrinho
+// RF0031/RF0032 - itens do carrinho. A API usa só o livro e a quantidade: título e preço
+// vêm do cadastro do livro, mesmo que a tela os envie.
 export class OrderItemDto {
   @IsInt({ message: 'Livro inválido' })
   @IsPositive({ message: 'Livro inválido' })
   bookId: number;
 
+  @IsOptional()
   @IsString({ message: 'Título do livro deve ser um texto' })
-  @IsNotEmpty({ message: 'Título do livro é obrigatório' })
-  title: string;
+  title?: string;
 
+  @IsOptional()
   @IsNumber({}, { message: 'Preço unitário deve ser numérico' })
-  @IsPositive({ message: 'Preço unitário deve ser maior que zero' })
-  unitPrice: number;
+  unitPrice?: number;
 
   @IsInt({ message: 'Quantidade deve ser um número inteiro' })
   @Min(1, { message: 'Quantidade mínima por item é 1' })
@@ -102,10 +103,11 @@ export class CreateOrderDto {
   @Type(() => OrderItemDto)
   items: OrderItemDto[];
 
-  // RF0034 - frete calculado no checkout a partir dos itens e do endereço
+  // RF0034 - frete mostrado na tela; a API calcula o seu a partir dos itens e do endereço
+  @IsOptional()
   @IsNumber({}, { message: 'Frete deve ser numérico' })
   @Min(0, { message: 'Frete não pode ser negativo' })
-  freight: number;
+  freight?: number;
 
   // RF0035 - endereço cadastrado do cliente...
   @IsOptional()

@@ -11,11 +11,21 @@ import { StockService } from '../stock/stock.service';
 import { Coupon } from '../coupon/coupon.entity';
 import { CreditCard } from '../credit-card/credit-card.entity';
 import { Address } from '../address/address.entity';
+import { Book } from '../book/book.entity';
 import { OrderStatus } from './order-status';
 
 const CUSTOMER_ID = 1;
 
-// Carrinho padrão: 2 x R$ 40,00 + R$ 20,00 de frete = R$ 100,00
+// Livros do cadastro que o manager "encontra": preço e peso usados no pedido (RF0052 / RF0034)
+const CATALOG = [
+  { id: 1, title: 'Dom Casmurro', price: 40, active: true, dimensions: { weight: 1.25 } },
+  { id: 2, title: 'Livro com centavos', price: 19.9, active: true, dimensions: { weight: 0.35 } },
+  { id: 3, title: 'Livro leve', price: 15, active: true, dimensions: { weight: 0 } },
+  { id: 4, title: 'Livro inativo', price: 30, active: false, dimensions: { weight: 0.5 } },
+  { id: 5, title: 'Livro sem preço', price: null, active: true, dimensions: { weight: 0.5 } },
+];
+
+// Carrinho padrão: 2 x R$ 40,00 + R$ 20,00 de frete (SP: R$ 10,00 + 2,5 kg x R$ 4,00) = R$ 100,00
 function buildDto(overrides: Partial<CreateOrderDto> = {}): CreateOrderDto {
   return {
     items: [{ bookId: 1, title: 'Dom Casmurro', unitPrice: 40, quantity: 2 }],
@@ -35,7 +45,7 @@ function coupon(code: string, type: 'PROMOTIONAL' | 'EXCHANGE', value: number, i
 
 describe('OrderService', () => {
   let service: OrderService;
-  let manager: { findOne: jest.Mock; update: jest.Mock; save: jest.Mock; create: jest.Mock };
+  let manager: { findOne: jest.Mock; findBy: jest.Mock; update: jest.Mock; save: jest.Mock; create: jest.Mock };
   let stockService: { reserveForOrder: jest.Mock; deductForApprovedOrder: jest.Mock };
   let couponService: {
     resolveForOrder: jest.Mock; generateExchangeCoupon: jest.Mock;
@@ -69,6 +79,8 @@ describe('OrderService', () => {
         const source: any[] = entity === CreditCard ? savedCards : entity === Address ? savedAddresses : [];
         return source.find(row => row.id === where.id && row.customerId === where.customer.id) ?? null;
       }),
+      findBy: jest.fn(async (entity, where) =>
+        entity === Book ? CATALOG.filter(book => (where.id.value as number[]).includes(book.id)) : []),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
       create: jest.fn((_entity, data) => data),
       save: jest.fn(async data => ({ id: 10, createdAt: new Date('2026-10-16'), ...data })),
@@ -119,14 +131,63 @@ describe('OrderService', () => {
     });
 
     it('arredonda valores com centavos corretamente', async () => {
+      // 3 x R$ 19,90 + frete SP (R$ 10,00 + 1,05 kg x R$ 4,00 = R$ 14,20)
       const order = await service.create(CUSTOMER_ID, buildDto({
-        items: [{ bookId: 1, title: 'Livro', unitPrice: 19.9, quantity: 3 }],
-        freight: 10.15,
-        cardPayments: [{ brand: 'Visa', lastFourDigits: '1111', amount: 69.85 }],
+        items: [{ bookId: 2, quantity: 3 }],
+        cardPayments: [{ brand: 'Visa', lastFourDigits: '1111', amount: 73.9 }],
       }));
 
       expect(order.subtotal).toBe(59.7);
-      expect(order.total).toBe(69.85);
+      expect(order.freight).toBe(14.2);
+      expect(order.total).toBe(73.9);
+    });
+
+    describe('RF0052 / RF0034 - preço e frete calculados pela API', () => {
+
+      it('ignora o preço, o título e o frete enviados pela tela', async () => {
+        const order = await service.create(CUSTOMER_ID, buildDto({
+          items: [{ bookId: 1, title: 'Título alterado', unitPrice: 0.01, quantity: 2 }],
+          freight: 0,
+        }));
+
+        expect(order.items).toEqual([{ bookId: 1, title: 'Dom Casmurro', unitPrice: 40, quantity: 2 }]);
+        expect(order.freight).toBe(20);
+        expect(order.total).toBe(100);
+      });
+
+      it('cartões que pagam só o valor adulterado não fecham o total', async () => {
+        await expect(service.create(CUSTOMER_ID, buildDto({
+          items: [{ bookId: 1, unitPrice: 1, quantity: 2 }],
+          freight: 0,
+          cardPayments: [{ brand: 'Visa', lastFourDigits: '1111', amount: 10 }],
+        }))).rejects.toThrow('O valor pago com cartões (R$ 10,00) deve ser igual ao valor restante (R$ 100,00)');
+      });
+
+      it('frete pela região do estado de entrega', async () => {
+        // Nordeste: R$ 28,00 + 2,5 kg x R$ 4,00 = R$ 38,00
+        const order = await service.create(CUSTOMER_ID, buildDto({
+          deliveryAddress: { ...buildDto().deliveryAddress!, state: 'ba' },
+          cardPayments: [{ brand: 'Visa', lastFourDigits: '1111', amount: 118 }],
+        }));
+
+        expect(order.freight).toBe(38);
+      });
+
+      it('recusa estado de entrega sem região de frete', async () => {
+        await expect(service.create(CUSTOMER_ID, buildDto({
+          deliveryAddress: { ...buildDto().deliveryAddress!, state: 'XX' },
+        }))).rejects.toThrow('Não há entrega para o estado XX');
+      });
+
+      it.each([
+        ['inexistente', 999],
+        ['inativo', 4],
+        ['sem preço de venda', 5],
+      ])('recusa livro %s', async (_case, bookId) => {
+        await expect(service.create(CUSTOMER_ID, buildDto({ items: [{ bookId, quantity: 1 }] })))
+          .rejects.toThrow(`O livro ${bookId} não está disponível para venda`);
+        expect(stockService.reserveForOrder).not.toHaveBeenCalled();
+      });
     });
 
     it('não inicia a compra para cliente inexistente', async () => {
@@ -373,13 +434,14 @@ describe('OrderService', () => {
       it('RN0036 - cupom promocional maior que a compra não gera cupom de troca', async () => {
         couponService.resolveForOrder.mockResolvedValue([coupon('PROMO30', 'PROMOTIONAL', 30)]);
 
+        // R$ 15,00 + R$ 10,00 de frete = R$ 25,00, menor que o cupom de R$ 30,00
         const order = await service.create(CUSTOMER_ID, buildDto({
-          items: [{ bookId: 1, title: 'Livro', unitPrice: 15, quantity: 1 }], freight: 5,
+          items: [{ bookId: 3, quantity: 1 }],
           couponCodes: ['PROMO30'], cardPayments: [],
         }));
 
         expect(order.payments).toEqual([
-          { method: 'COUPON', amount: 20, couponCode: 'PROMO30', couponType: 'PROMOTIONAL' },
+          { method: 'COUPON', amount: 25, couponCode: 'PROMO30', couponType: 'PROMOTIONAL' },
         ]);
         expect(couponService.generateExchangeCoupon).not.toHaveBeenCalled();
         expect(order.generatedCoupon).toBeNull();

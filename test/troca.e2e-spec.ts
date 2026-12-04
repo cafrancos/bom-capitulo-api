@@ -45,13 +45,13 @@ describe('Troca (e2e)', () => {
     it('troca um item de uma compra entregue', async () => {
       const orderId = await deliveredOrder();
 
-      // RF0041/RN0041 - cliente solicita a troca de 1 Dom Casmurro
+      // RF0041/RN0041 - cliente solicita a troca de 1 The Great Gatsby
       const requested = await requestExchange(orderId, { items: [{ bookId: 1, quantity: 1 }], reason: 'Capa danificada' })
         .expect(201);
       const exchangeId = requested.body.id;
       expect(requested.body).toMatchObject({
-        status: 'IN_EXCHANGE', wholeOrder: false, value: 40, reason: 'Capa danificada', orderId,
-        items: [{ bookId: 1, title: 'Dom Casmurro', unitPrice: 40, quantity: 1 }],
+        status: 'IN_EXCHANGE', wholeOrder: false, value: 32.5, reason: 'Capa danificada', orderId,
+        items: [{ bookId: 1, title: 'The Great Gatsby', unitPrice: 32.5, quantity: 1 }],
       });
       // Troca de um item: a compra continua ENTREGUE
       expect(await loja.orderStatus(customerId, orderId)).toBe('DELIVERED');
@@ -99,7 +99,7 @@ describe('Troca (e2e)', () => {
       await requestExchange(orderId, { items: [{ bookId: 1, quantity: 1 }] }).expect(201);
 
       const tooMany = await requestExchange(orderId, { items: [{ bookId: 1, quantity: 2 }] }).expect(400);
-      expect(tooMany.body.message).toBe('Quantidade para troca de "Dom Casmurro" maior que a disponível (1)');
+      expect(tooMany.body.message).toBe('Quantidade para troca de "The Great Gatsby" maior que a disponível (1)');
 
       await requestExchange(orderId, { items: [{ bookId: 1, quantity: 1 }] }).expect(201);
     });

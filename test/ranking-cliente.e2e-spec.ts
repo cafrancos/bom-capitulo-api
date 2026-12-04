@@ -20,14 +20,17 @@ describe('Ranking do cliente (e2e)', () => {
     dataSource = app.get(DataSource);
     await loja.replenishStock([1]);
 
+    // Valor da compra com o frete para SP calculado pela API: R$ 10,00 + 0,5 kg por livro x R$ 4,00
+    const orderTotal = (quantity: number) => GATSBY.unitPrice * quantity + 10 + 0.5 * quantity * 4;
+
     async function customerWithOrders(key: keyof typeof ids, cpf: string, orders: { quantity: number; status: string }[]) {
       const customerId = await loja.createCustomer(cpf, `ranking.${key}@teste.com`, `Ranking ${key}`);
       const addressId = await loja.createAddress(customerId);
       const cardId = await loja.createCard(customerId, '5555444433334242');
       for (const order of orders) {
         const id = await loja.placeOrder(customerId, {
-          items: [{ ...GATSBY, quantity: order.quantity }], freight: 0, addressId,
-          cardPayments: [{ creditCardId: cardId, amount: GATSBY.unitPrice * order.quantity }],
+          items: [{ ...GATSBY, quantity: order.quantity }], addressId,
+          cardPayments: [{ creditCardId: cardId, amount: orderTotal(order.quantity) }],
         });
         await dataSource.query('UPDATE orders SET status = $1 WHERE id = $2', [order.status, id]);
       }
@@ -35,11 +38,11 @@ describe('Ranking do cliente (e2e)', () => {
       tokens[key] = (await http.post('/customers/login').send({ id: customerId, password: 'Senha@123' }).expect(201)).body.token;
     }
 
-    // frequente: 3 compras entregues de R$ 32,50 = R$ 97,50 + 30 pontos = 128 pontos
+    // frequente: 3 compras efetivadas de R$ 44,50 (livro + frete) = R$ 133,50 → 134 + 30 pontos = 164 pontos
     await customerWithOrders('frequente', '71000000001', [
       { quantity: 1, status: 'DELIVERED' }, { quantity: 1, status: 'DELIVERED' }, { quantity: 1, status: 'IN_TRANSIT' },
     ]);
-    // unica: 1 compra entregue de R$ 65,00 = 65 + 10 = 75 pontos
+    // unica: 1 compra entregue de R$ 79,00 (R$ 65,00 + R$ 14,00 de frete) = 79 + 10 = 89 pontos
     await customerWithOrders('unica', '71000000002', [{ quantity: 2, status: 'DELIVERED' }]);
     // reprovada: compra REPROVADA e compra EM PROCESSAMENTO não contam = 0 pontos
     await customerWithOrders('reprovada', '71000000003', [{ quantity: 4, status: 'REJECTED' }, { quantity: 4, status: 'PROCESSING' }]);
@@ -58,8 +61,8 @@ describe('Ranking do cliente (e2e)', () => {
   it('pontua o valor gasto e a quantidade de compras efetivadas', async () => {
     const ranking = await adminRanking();
     const of = (key: keyof typeof ids) => ranking.find(item => item.customerId === ids[key])!;
-    expect(of('frequente')).toMatchObject({ score: 128, purchases: 3, totalSpent: 97.5 });
-    expect(of('unica')).toMatchObject({ score: 75, purchases: 1, totalSpent: 65 });
+    expect(of('frequente')).toMatchObject({ score: 164, purchases: 3, totalSpent: 133.5 });
+    expect(of('unica')).toMatchObject({ score: 89, purchases: 1, totalSpent: 79 });
     // compras reprovadas e em processamento não entram no perfil de compras
     expect(of('reprovada')).toMatchObject({ score: 0, purchases: 0, totalSpent: 0 });
   });
@@ -76,7 +79,7 @@ describe('Ranking do cliente (e2e)', () => {
 
   it('o cliente consulta o próprio ranking, mas não o de outro cliente', async () => {
     const own = await http.get(`/customers/${ids.unica}/ranking`).set('Authorization', `Bearer ${tokens.unica}`).expect(200);
-    expect(own.body).toMatchObject({ customerId: ids.unica, score: 75 });
+    expect(own.body).toMatchObject({ customerId: ids.unica, score: 89 });
     expect(own.body.position).toBeGreaterThan(0);
     await http.get(`/customers/${ids.frequente}/ranking`).set('Authorization', `Bearer ${tokens.unica}`).expect(403);
   });
